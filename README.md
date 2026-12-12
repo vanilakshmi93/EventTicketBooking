@@ -52,6 +52,42 @@ npm run dev
 
 Open the Vite URL printed in the terminal (normally `http://localhost:5173`). The development server proxies `/api` requests to the backend on port `3000`.
 
+## Screenshots
+
+These screenshots were captured from the running application using existing event and booking data. They show the user-facing and admin flows without creating or changing database records.
+
+### User experience
+
+**Registration**
+
+![User registration form](docs/screenshots/user-registration.png)
+
+**Browse upcoming events**
+
+![Upcoming events and event cards](docs/screenshots/events.png)
+
+**Search events**
+
+![Filtered event search results](docs/screenshots/event-search.png)
+
+**User ticket booking**
+
+![User selecting tickets for an event before confirming the booking](docs/screenshots/user-ticket-booking.png)
+
+**My bookings**
+
+![Confirmed booking with cancellation action](docs/screenshots/my-bookings.png)
+
+### Admin experience
+
+**Create, manage, and delete events** (the Delete action asks for confirmation)
+
+![Admin event creation and event management controls, including Delete actions](docs/screenshots/admin-events.png)
+
+**Edit an event**
+
+![Admin editing an event's details before saving](docs/screenshots/admin-edit-event.png)
+
 ## API overview
 
 All event and booking endpoints require a valid bearer token. Event creation, update, deletion, and seat additions additionally require an admin account.
