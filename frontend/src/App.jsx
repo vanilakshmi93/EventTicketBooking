@@ -197,7 +197,8 @@ function EventDetails({ event, onBack, onBooked, token }) {
   const canBook = event.availableSeats > 0 && new Date(event.startsAt) > new Date();
   const ticketsValid = Number.isInteger(tickets) && tickets >= 1 && tickets <= event.availableSeats;
 
-  async function book() {
+  async function book(formEvent) {
+    formEvent.preventDefault();
     setError("");
     setLoading(true);
     try {
@@ -215,37 +216,54 @@ function EventDetails({ event, onBack, onBooked, token }) {
   }
 
   return (
-    <section className="detail-panel">
-      <button type="button" className="link-button" onClick={onBack}>← All events</button>
-      <p className="eyebrow">{event.category} · {event.eventCode}</p>
-      <h2>{event.name}</h2>
-      <p className="muted">{event.venue} · {formatDate(event.startsAt)}</p>
-      <p className="price large">{formatPrice(event.ticketPriceRupees)} <span>per ticket</span></p>
-      <p>{event.availableSeats} seats available</p>
-      <label className="quantity">
-        Tickets
-        <input
-          type="number"
-          min="1"
-          max={event.availableSeats}
-          step="1"
-          value={tickets}
-          onChange={(change) => {
-            const value = change.target.value;
-            setTickets(value === "" ? 0 : Number(value));
-          }}
-        />
-      </label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <button
-        type="button"
-        className="primary"
-        disabled={loading || !canBook || !ticketsValid}
-        onClick={book}
+    <div
+      className="booking-modal-backdrop"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onBack();
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") onBack();
+      }}
+    >
+      <section
+        className="detail-panel booking-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="booking-event-name"
       >
-        {loading ? "Booking…" : canBook ? "Book tickets" : "Booking unavailable"}
-      </button>
-    </section>
+        <button type="button" className="link-button" onClick={onBack}>← All events</button>
+        <p className="eyebrow">{event.category} · {event.eventCode}</p>
+        <h2 id="booking-event-name">{event.name}</h2>
+        <p className="muted">{event.venue} · {formatDate(event.startsAt)}</p>
+        <p className="price large">{formatPrice(event.ticketPriceRupees)} <span>per ticket</span></p>
+        <p>{event.availableSeats} seats available</p>
+        <form className="booking-form grid justify-items-start gap-4" onSubmit={book}>
+          <label className="quantity">
+            Tickets
+            <input
+              type="number"
+              min="1"
+              max={event.availableSeats}
+              step="1"
+              value={tickets}
+              autoFocus
+              onChange={(change) => {
+                const value = change.target.value;
+                setTickets(value === "" ? 0 : Number(value));
+              }}
+            />
+          </label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button
+            type="submit"
+            className="primary"
+            disabled={loading || !canBook || !ticketsValid}
+          >
+            {loading ? "Booking…" : canBook ? "Book tickets" : "Booking unavailable"}
+          </button>
+        </form>
+      </section>
+    </div>
   );
 }
 
@@ -289,33 +307,37 @@ function MyBookings({ token, onError, onCancelled }) {
     }
   }
 
-  if (loading) return <p role="status">Loading your bookings…</p>;
-  if (!bookings.length) return <p className="empty">You have no bookings yet.</p>;
   return (
     <section>
       {message && <p className="notice" role="status">{message}</p>}
-      <div className="booking-list">
-        {bookings.map((booking) => (
-          <article className="booking-card" key={booking.bookingId}>
-            <div>
-              <p className="eyebrow">{booking.status}</p>
-              <h2>{booking.event.name}</h2>
-              <p className="muted">{booking.event.venue} · {formatDate(booking.event.startsAt)}</p>
-              <p>{booking.tickets} tickets · {formatPrice(booking.totalPriceRupees)}</p>
-            </div>
-            {booking.status === "confirmed" && new Date(booking.event.startsAt) > new Date() && (
-              <button
-                type="button"
-                className="danger"
-                disabled={cancellingId === booking.bookingId}
-                onClick={() => cancel(booking.bookingId)}
-              >
-                {cancellingId === booking.bookingId ? "Cancelling…" : "Cancel"}
-              </button>
-            )}
-          </article>
-        ))}
-      </div>
+      {loading && <p role="status">Loading your bookings…</p>}
+      {!loading && !bookings.length && <p className="empty">You have no bookings yet.</p>}
+      {!loading && bookings.length > 0 && (
+        <div className="booking-list grid gap-4">
+          {bookings.map((booking) => (
+            <article className="booking-card" key={booking.bookingId}>
+              <div>
+                <p className="eyebrow">{booking.status}</p>
+                <h2>{booking.event?.name || "Event details unavailable"}</h2>
+                {booking.event && (
+                  <p className="muted">{booking.event.venue} · {formatDate(booking.event.startsAt)}</p>
+                )}
+                <p>{booking.tickets} tickets · {formatPrice(booking.totalPriceRupees)}</p>
+              </div>
+              {booking.status === "confirmed" && booking.event && new Date(booking.event.startsAt) > new Date() && (
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={cancellingId === booking.bookingId}
+                  onClick={() => cancel(booking.bookingId)}
+                >
+                  {cancellingId === booking.bookingId ? "Cancelling…" : "Cancel"}
+                </button>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -593,10 +615,11 @@ function TicketBookingApp() {
     loadEvents(nextFilters, 1);
   }
 
-  function showMessage(text) {
+  function showBookingConfirmation() {
     setSelectedEvent(null);
-    setMessage(text);
-    setPage("events");
+    setError("");
+    setMessage("Booking confirmed. Your ticket is in My Bookings.");
+    setPage("bookings");
     loadEvents();
   }
 
@@ -655,11 +678,11 @@ function TicketBookingApp() {
                 event={selectedEvent}
                 token={token}
                 onBack={() => setSelectedEvent(null)}
-                onBooked={() => showMessage("Booking confirmed. Your ticket is in My bookings.")}
+                onBooked={showBookingConfirmation}
               />
             )}
             {total > 20 && (
-              <div className="pagination">
+              <div className="pagination flex items-center justify-center gap-4 p-8">
                 <button className="secondary" type="button" disabled={pageNumber <= 1} onClick={() => loadEvents(filters, pageNumber - 1)}>Previous</button>
                 <span>Page {pageNumber}</span>
                 <button className="secondary" type="button" disabled={pageNumber * 20 >= total} onClick={() => loadEvents(filters, pageNumber + 1)}>Next</button>
@@ -670,6 +693,7 @@ function TicketBookingApp() {
         {page === "bookings" && (
           <>
             <section className="page-heading"><p className="eyebrow">YOUR PLANS</p><h1>My Bookings</h1></section>
+            {message && <p className="notice banner" role="status">{message}</p>}
             <MyBookings token={token} onError={handleError} onCancelled={() => loadEvents()} />
           </>
         )}

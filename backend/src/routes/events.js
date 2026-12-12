@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const express = require("express");
+const Booking = require("../models/Booking");
 const Event = require("../models/Event");
 const { authenticate, requireAdmin } = require("../middleware/authenticate");
 const { ApiError, asyncHandler, invalid } = require("../utils/errors");
