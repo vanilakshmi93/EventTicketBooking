@@ -1,0 +1,30 @@
+{
+  "name": "event-ticket-booking-backend",
+  "version": "1.0.0",
+  "description": "Event ticket booking backend",
+  "main": "src/server.js",
+  "scripts": {
+    "test": "jest --runInBand",
+    "test:watch": "jest --watch",
+    "migrate:prices": "node src/scripts/migratePricesToRupees.js",
+    "seed:admin": "node src/scripts/seedAdmin.js",
+    "start": "node src/server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": "true",
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^7.5.1",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^9.13.4"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "mongodb-memory-server": "^10.2.3",
+    "supertest": "^7.3.2"
+  }
+}
